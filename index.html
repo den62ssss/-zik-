@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Слот-машина 🎰</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600&display=swap');
+  body {
+    margin: 0; padding: 0;
+    background: linear-gradient(135deg, #1f2937, #4b5563);
+    height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #f9fafb;
+    user-select: none;
+  }
+  .balance-bar {
+    background: #111827;
+    width: 100%;
+    max-width: 650px;
+    padding: 16px 32px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    box-shadow: 0 5px 20px rgb(0 0 0 / 0.4);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .balance-text {
+    font-weight: 700;
+    font-size: 1.2em;
+    margin-right: 12px;
+  }
+  .btn-add {
+    background: #3b82f6;
+    border: none;
+    border-radius: 24px;
+    padding: 6px 14px;
+    font-size: 1.3em;
+    font-weight: 700;
+    color: #e0e7ff;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgb(59 130 246 / 0.7);
+    transition: background 0.3s ease;
+    user-select: none;
+  }
+  .btn-add:hover {
+    background: #60a5fa;
+    box-shadow: 0 7px 22px rgb(96 165 250 / 0.8);
+  }
+  .slot-machine {
+    background: #111827;
+    border-radius: 24px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+    padding: 30px 40px;
+    text-align: center;
+    width: 620px;
+    margin-top: 20px;
+  }
+  h1 {
+    margin-bottom: 24px;
+    font-size: 2.4em;
+    letter-spacing: 2px;
+    font-weight: 700;
+    color: #60a5fa;
+    text-shadow: 0 0 10px #3b82f6;
+  }
+  .reels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .reel {
+    background: #374151;
+    border-radius: 16px;
+    width: 70px; height: 70px;
+    box-shadow: inset 0 0 10px #2563eb;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 44px;
+    color: #93c5fd;
+    text-shadow: 0 0 6px #60a5fa;
+    transition: box-shadow 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .reel.winning {
+    animation: glow 1.2s ease-in-out infinite alternate;
+    box-shadow: 0 0 25px #3b82f6, 0 0 35px #3b82f6 inset;
+    color: #3b82f6;
+    text-shadow: 0 0 20px #3b82f6;
+  }
+  @keyframes glow {
+    from { box-shadow: 0 0 15px #2563eb, 0 0 25px #2563eb inset; }
+    to { box-shadow: 0 0 45px #3b82f6, 0 0 55px #3b82f6 inset; }
+  }
+  .controls {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  button {
+    background: #3b82f6;
+    border: none;
+    border-radius: 28px;
+    padding: 14px 48px;
+    font-size: 1.25em;
+    font-weight: 700;
+    color: #e0e7ff;
+    cursor: pointer;
+    box-shadow: 0 6px 15px rgb(59 130 246 / 0.7);
+    transition: background 0.3s ease;
+    margin: 0 8px;
+  }
+  button:hover:not(:disabled) {
+    background: #60a5fa;
+    box-shadow: 0 8px 22px rgb(96 165 250 / 0.8);
+  }
+  button:disabled {
+    background: #1e293b;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .info {
+    font-size: 1.1em;
+    color: #cbd5e1;
+    user-select: text;
+  }
+  .info span {
+    font-weight: 700;
+    color: #e0e7ff;
+  }
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 150;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    justify-content: center;
+    align-items: center;
+  }
+  .modal.active {
+    display: flex;
+  }
+  .modal-content {
+    background: #111827;
+    border-radius: 20px;
+    padding: 30px 40px;
+    width: 320px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.7);
+    text-align: center;
+    color: #e0e7ff;
+  }
+  .modal-content h2 {
+    margin-bottom: 20px;
+  }
+  .modal-content input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: none;
+    font-size: 1.1em;
+    margin-bottom: 20px;
+    box-shadow: inset 0 0 10px #2563eb;
+    background: #1f2937;
+    color: #cbd5e1;
+  }
+  .modal-content input:focus {
+    outline: none;
+    box-shadow: 0 0 15px #3b82f6;
+  }
+  .modal-content button {
+    width: 100%;
+    padding: 12px 0;
+    font-size: 1.1em;
+  }
+  .modal-close {
+    background: #ef4444;
+    margin-top: 12px;
+  }
+
+  /* 📱 Мобільна адаптація */
+  @media (max-width: 768px) {
+    .balance-bar {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px 16px;
+    }
+    .slot-machine {
+      width: 95%;
+      padding: 20px;
+      margin-top: 10px;
+    }
+    h1 {
+      font-size: 1.8em;
+    }
+    .reels {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .reel {
+      width: 55px;
+      height: 55px;
+      font-size: 34px;
+    }
+    .controls {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .controls input {
+      width: 100%;
+      font-size: 1.1em;
+    }
+    .controls button {
+      width: 100%;
+      font-size: 1.1em;
+      padding: 12px;
+    }
+    .info {
+      font-size: 1em;
+      text-align: center;
+    }
+  }
+  @media (max-width: 400px) {
+    .reel {
+      width: 45px;
+      height: 45px;
+      font-size: 28px;
+    }
+    h1 {
+      font-size: 1.5em;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="balance-bar">
+  <div class="balance-text">Баланс: <span id="balanceTop">0</span> ₴</div>
+  <button class="btn-add" id="openModalBtn">+</button>
+</div>
+
+<div class="slot-machine">
+  <h1>Слот-машина 🎰</h1>
+  <div class="reels" id="reels-container">
+    <div class="reel" id="reel1">🍒</div>
+    <div class="reel" id="reel2">🍋</div>
+    <div class="reel" id="reel3">🍊</div>
+    <div class="reel" id="reel4">⭐</div>
+    <div class="reel" id="reel5">🔔</div>
+    <div class="reel" id="reel6">7️⃣</div>
+  </div>
+  <div class="controls">
+    <input type="number" id="betInput" value="100" min="1" style="width: 80px; margin-right: 8px; padding: 8px; border-radius: 8px; border: none; text-align: center; font-size: 1em;" />
+    <button id="spinBtn">Крутити</button>
+  </div>
+  <div class="info">
+    Баланс: <span id="balance">0</span> ₴ | Ставка: <span id="bet">100</span> ₴<br />
+    Виграш: <span id="win">0</span> ₴
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h2>Поповнити баланс</h2>
+    <input type="number" id="refillAmount" placeholder="Введіть суму" min="1" />
+    <button id="refillConfirmBtn">Поповнити</button>
+    <button class="modal-close" id="modalCloseBtn">Відмінити</button>
+  </div>
+</div>
+
+<script>
+  const symbols = ['🍒', '🍋', '🍊', '⭐', '🔔', '7️⃣'];
+  const spinBtn = document.getElementById('spinBtn');
+  const reelsContainer = document.getElementById('reels-container');
+  const reels = Array.from(reelsContainer.children);
+  const balanceSpan = document.getElementById('balance');
+  const balanceTopSpan = document.getElementById('balanceTop');
+  const betSpan = document.getElementById('bet');
+  const winSpan = document.getElementById('win');
+
+  const openModalBtn = document.getElementById('openModalBtn');
+  const modal = document.getElementById('modal');
+  const modalCloseBtn = document.getElementById('modalCloseBtn');
+  const refillConfirmBtn = document.getElementById('refillConfirmBtn');
+  const refillAmountInput = document.getElementById('refillAmount');
+  const betInput = document.getElementById('betInput');
+
+  const LOCAL_STORAGE_BALANCE_KEY = 'slotMachineBalance';
+
+  let balance = 0;
+  let bet = 100;
+  let spinning = false;
+
+  function loadBalance() {
+    const stored = localStorage.getItem(LOCAL_STORAGE_BALANCE_KEY);
+    if (stored !== null) {
+      balance = parseInt(stored, 10);
+      if (isNaN(balance) || balance < 0) balance = 1000;
+    } else {
+      balance = 1000;
+    }
+  }
+
+  function saveBalance() {
+    localStorage.setItem(LOCAL_STORAGE_BALANCE_KEY, balance);
+  }
+
+  function updateBalanceDisplay() {
+    balanceSpan.textContent = balance;
+    balanceTopSpan.textContent = balance;
+  }
+
+  function getRandomSymbol() {
+    return symbols[Math.floor(Math.random() * symbols.length)];
+  }
+
+  function spinReels() {
+    if (spinning || balance < bet) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    openModalBtn.disabled = true;
+    winSpan.textContent = '0';
+
+    balance -= bet;
+    updateBalanceDisplay();
+    saveBalance();
+
+    const spinTime = 2500;
+    const stopDelay = 400;
+    const results = new Array(reels.length).fill(null);
+
+    reels.forEach((reel, i) => {
+      let start = performance.now();
+
+      function animateReel() {
+        let now = performance.now();
+        if (now - start < spinTime + i * stopDelay) {
+          reel.textContent = getRandomSymbol();
+          requestAnimationFrame(animateReel);
+        } else {
+          results[i] = getRandomSymbol();
+          reel.textContent = results[i];
+          if (i === reels.length - 1) {
+            checkWin(results);
+            spinning = false;
+            spinBtn.disabled = false;
+            openModalBtn.disabled = false;
+          }
+        }
+      }
+      animateReel();
+    });
+  }
+
+  function checkWin(results) {
+    const counts = {};
+    for (const sym of results) {
+      counts[sym] = (counts[sym] || 0) + 1;
+    }
+
+    let winAmount = 0;
+    reels.forEach(reel => reel.classList.remove('winning'));
+
+    for (const sym in counts) {
+      if (counts[sym] === 6) { winAmount = 500; break; }
+      if (counts[sym] === 5) { winAmount = 200; break; }
+      if (counts[sym] === 4) { winAmount = 150; break; }
+      if (counts[sym] === 3) { winAmount = 50; break; }
+    }
+
+    if (winAmount > 0) {
+      reels.forEach(reel => reel.classList.add('winning'));
+      winAmount = (winAmount / 100) * bet;
+    }
+
+    winSpan.textContent = winAmount;
+    balance += winAmount;
+    updateBalanceDisplay();
+    saveBalance();
+  }
+
+  betInput.addEventListener('input', () => {
+    let val = parseInt(betInput.value);
+    if (isNaN(val) || val <= 0) {
+      val = 1;
+      betInput.value = val;
+    }
+    bet = val;
+    betSpan.textContent = bet;
+  });
+
+  openModalBtn.addEventListener('click', () => {
+    refillAmountInput.value = '';
+    modal.classList.add('active');
+    refillAmountInput.focus();
+  });
+
+  modalCloseBtn.addEventListener('click', () => {
+    modal.classList.remove('active');
+  });
+
+  refillConfirmBtn.addEventListener('click', () => {
+    const amount = parseInt(refillAmountInput.value);
+    if (!isNaN(amount) && amount > 0) {
+      balance += amount;
+      updateBalanceDisplay();
+      saveBalance();
+      modal.classList.remove('active');
+    } else {
+      alert('Введіть коректну суму!');
+      refillAmountInput.focus();
+    }
+  });
+
+  loadBalance();
+  updateBalanceDisplay();
+  spinBtn.addEventListener('click', spinReels);
+</script>
+
+</body>
+</html>
